@@ -23,7 +23,7 @@ Three files: `index.html` (DOM: board canvas, side panel, overlay), `style.css` 
 Key concepts in `game.js`:
 
 - **State** is a set of top-level `let` globals (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `dropInterval`, `animId`, ...) reset by `init()`, which is also the restart handler.
-- **Board** is a `ROWS × COLS` matrix; cells hold `0` or a piece type index `1–7`. The same index is used in `PIECES` (shape matrices whose non-zero cells equal the type) and `COLORS`, so the three must stay aligned.
+- **Board** is a `ROWS × COLS` matrix; cells hold `0` or a piece type index `1–8`. The same index is used in `PIECES` (shape matrices whose non-zero cells equal the type) and `COLORS`, so the three must stay aligned. Index 8 (`NUT`) is the challenge "tuerca": a 3×3 ring with an empty centre; `drawNutHole` paints a circle outline in that centre for the falling piece, ghost and preview only (on the board the hole is just an empty cell).
 - **Pieces** are `{ type, shape, x, y }`; rotation is `rotateCW` (transpose + reverse) with simple horizontal wall kicks `[0, -1, 1, -2, 2]` in `tryRotate`. No SRS.
 - **Collision** (`collide(shape, ox, oy)`) is the single source of truth for movement, rotation, gravity, ghost piece (`ghostY`) and game-over detection (a freshly spawned piece colliding triggers `endGame`).
 - **Piece lifecycle**: `lockPiece()` → `merge()` → `clearLines()` (scoring, level, speed) → `spawn()` (promotes `next` to `current`, redraws the preview).
