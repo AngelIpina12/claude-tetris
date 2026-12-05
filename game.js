@@ -260,6 +260,7 @@ function togglePause() {
 }
 
 function loop(ts) {
+  if (gameOver || paused) return;
   const dt = ts - lastTime;
   lastTime = ts;
   dropAccum += dt;
@@ -272,6 +273,8 @@ function loop(ts) {
     }
   }
   draw();
+  // endGame() can't cancel the frame that is currently running, so stop here
+  if (gameOver) return;
   animId = requestAnimationFrame(loop);
 }
 
