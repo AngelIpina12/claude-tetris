@@ -18,7 +18,7 @@ There is no automated test suite; verify changes by playing the game in the brow
 
 ## Architecture
 
-Three files: `index.html` (DOM: board canvas, side panel, overlay), `style.css` (dark theme), and `game.js` (all logic, one script with module-level mutable state, `'use strict'`, no modules/classes).
+Three files: `index.html` (DOM: board canvas, side panel, game-over overlay, pause menu), `style.css` (dark theme), and `game.js` (all logic, one script with module-level mutable state, `'use strict'`, no modules/classes).
 
 Key concepts in `game.js`:
 
@@ -28,11 +28,12 @@ Key concepts in `game.js`:
 - **Collision** (`collide(shape, ox, oy)`) is the single source of truth for movement, rotation, gravity, ghost piece (`ghostY`) and game-over detection (a freshly spawned piece colliding triggers `endGame`).
 - **Piece lifecycle**: `lockPiece()` → `merge()` → `clearLines()` (scoring, level, speed) → `spawn()` (promotes `next` to `current`, redraws the preview).
 - **Game loop** (`loop`) runs on `requestAnimationFrame`, accumulates `dt` into `dropAccum` and applies gravity when it exceeds `dropInterval`. Pause/game over work by cancelling `animId`; resuming calls `loop` again.
+- **Pause menu** (`#pause-menu`, separate from the game-over `#overlay`) is opened/closed by `togglePause` (`P` / `Esc`): resume, restart, controls list and start-level selector (1–10, `localStorage` key `tetris-start-level`). `selectedStartLevel` is the selector value; `init()` copies it into `startLevel`, so changes only apply to the next game. Game keys are ignored while paused; `lockInput()` (on resume and menu restart) also ignores them for 150 ms, plus `e.repeat` events until a `keyup` or a fresh press.
 - **Rendering** is immediate-mode: `draw()` redraws grid, board, ghost (alpha 0.2) and current piece every frame; the next-piece preview (`drawNext`) is only redrawn on spawn. HUD DOM updates go through `updateHUD()`.
 
-Scoring: `LINE_SCORES[cleared] * level`; soft drop +1/row, hard drop +2/row. Level = `floor(lines / 10) + 1`; `dropInterval = max(100, 1000 - (level - 1) * 90)`.
+Scoring: `LINE_SCORES[cleared] * level`; soft drop +1/row, hard drop +2/row. Level = `max(startLevel, floor(lines / 10) + 1)`; `dropInterval = max(100, 1000 - (level - 1) * 90)` (`dropIntervalFor`).
 
 ## Gotchas
 
 - Changing `COLS`, `ROWS` or `BLOCK` requires updating the `<canvas id="board">` `width`/`height` in `index.html` (`COLS × BLOCK` by `ROWS × BLOCK`). The preview canvas assumes a 4×4 grid of 30px cells (120×120).
-- Controls are listed in three places: the `keydown` handler in `game.js`, the controls panel in `index.html`, and the README table. Keep them in sync.
+- Controls are listed in four places: the `keydown` handler in `game.js`, the controls panel and the pause-menu list (`#pause-controls`) in `index.html`, and the README table. Keep them in sync.
