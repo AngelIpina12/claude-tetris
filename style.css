@@ -247,3 +247,122 @@ kbd {
 #restart-btn:hover {
   background: var(--accent-hover);
 }
+
+/* ---- Records ---- */
+.start-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: var(--accent);
+}
+
+.records-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.records-section.hidden,
+.record-form.hidden {
+  display: none;
+}
+
+.records table {
+  width: 320px;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.records th,
+.records td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: pre;
+}
+
+.records th {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+
+.records th:nth-child(2),
+.records td:nth-child(2) {
+  text-align: left;
+}
+
+.records tr.new-record {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+}
+
+.best-stats {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.record-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.record-msg {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.record-row {
+  display: flex;
+  gap: 8px;
+}
+
+#record-name {
+  width: 160px;
+  background: var(--canvas-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 14px;
+  user-select: text;
+}
+
+#play-btn,
+.record-form button {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border: none;
+  border-radius: 6px;
+  padding: 8px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#play-btn:hover,
+.record-form button:hover {
+  background: var(--accent-hover);
+}
+
+.reset-records {
+  background: none;
+  color: var(--muted);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.reset-records:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}

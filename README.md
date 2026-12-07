@@ -44,6 +44,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Tabla de records local** (top 5 guardado en `localStorage`): al terminar la partida, si la puntuación entra en el top puedes escribir tu nombre (máx. 12 caracteres) y guardarla (si reinicias sin pulsar **Guardar**, se guarda con el nombre que haya en el campo). La pantalla de inicio y la de Game Over muestran la tabla, el mejor combo (piezas consecutivas que eliminan líneas) y las líneas máximas, con un botón para borrar los records.
 - **Tema claro/oscuro** con un interruptor en el panel lateral (oscuro por defecto; la elección se guarda en `localStorage`).
 
 ---
@@ -81,6 +82,8 @@ Después abre `http://localhost:8000` en el navegador.
 
 ## Controles
 
+La partida comienza al pulsar **Jugar** en la pantalla de inicio. Mientras se escribe el nombre de un record, las teclas del juego se ignoran.
+
 | Tecla     | Acción                            |
 | --------- | --------------------------------- |
 | `←` / `→` | Mover la pieza horizontalmente    |
@@ -102,6 +105,7 @@ Define la estructura visual:
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
 - Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Una pantalla de inicio (`#start-screen`) con el botón **Jugar** y la tabla de records.
 
 ### 2. `style.css`
 
@@ -124,6 +128,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+carga de la página → pantalla de inicio (records) → "Jugar"
+        ↓
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
