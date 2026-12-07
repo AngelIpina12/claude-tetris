@@ -92,7 +92,7 @@ body {
   width: 160px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 9px;
   padding-top: 4px;
 }
 
@@ -129,7 +129,7 @@ body {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
 }
 
 .controls li {
@@ -193,6 +193,42 @@ kbd {
   outline-offset: 2px;
 }
 
+/* ---- Selector de skin ---- */
+/* por encima del overlay: se puede cambiar de skin en pausa y en game over */
+.skins {
+  position: relative;
+  z-index: 1;
+}
+
+#skin-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+#skin-selector button {
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  color: var(--kbd-text);
+  font-family: inherit;
+  font-size: 11px;
+  padding: 4px 2px;
+  cursor: pointer;
+}
+
+#skin-selector button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+}
+
+#skin-selector button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* ---- Overlay ---- */
 .overlay {
   position: absolute;
@@ -246,4 +282,116 @@ kbd {
 
 #restart-btn:hover {
   background: var(--accent-hover);
+}
+
+/* ---- Skins ----
+   Retro es el aspecto base. Las demás redefinen variables según el tema,
+   así que van después de los bloques de tema. */
+
+/* Neon: tablero y vista previa negros en ambos temas */
+:root[data-skin="neon"] {
+  --canvas-bg: #000000;
+  --grid: #26264c;
+}
+
+:root[data-skin="neon"][data-theme="dark"] {
+  --bg: #000000;
+  --text: #eaf6ff;
+  --accent: #00f5ff;
+  --accent-hover: #7dfaff;
+  --accent-glow: rgba(0, 245, 255, 0.8);
+  --accent-contrast: #000000;
+  --border: #00a7b5;
+  --label: #8f8fc4;
+  --muted: #a9a9c8;
+  --kbd-bg: #0d0d1c;
+  --kbd-border: #34345c;
+  --kbd-text: #d0d0f0;
+  --overlay-bg: rgba(0, 0, 0, 0.75);
+  --danger: #ff4d79;
+  --board-shadow: rgba(0, 245, 255, 0.25);
+}
+
+:root[data-skin="neon"][data-theme="light"] {
+  --border: #7b2ff7;
+  --accent: #7b2ff7;
+  --accent-hover: #6420d6;
+  --accent-glow: rgba(123, 47, 247, 0.35);
+  --board-shadow: rgba(123, 47, 247, 0.3);
+}
+
+:root[data-skin="pastel"][data-theme="dark"] {
+  --bg: #232136;
+  --text: #eae6f5;
+  --accent: #c4a7e7;
+  --accent-hover: #d7c2f0;
+  --accent-glow: rgba(196, 167, 231, 0.4);
+  --accent-contrast: #232136;
+  --canvas-bg: #2c2944;
+  --border: #494566;
+  --grid: #443f66;
+  --label: #9d97bd;
+  --muted: #b5b0cc;
+  --kbd-bg: #34314e;
+  --kbd-border: #524e72;
+  --kbd-text: #dcd8ee;
+  --overlay-bg: rgba(35, 33, 54, 0.78);
+  --danger: #f2a0b5;
+}
+
+:root[data-skin="pastel"][data-theme="light"] {
+  --bg: #fdf1f6;
+  --text: #4a3f55;
+  --accent: #8456ad;
+  --accent-hover: #6f4494;
+  --accent-glow: rgba(132, 86, 173, 0.25);
+  --canvas-bg: #fffbfd;
+  --border: #e5cfe0;
+  --grid: #ead7e6;
+  --label: #7d6a88;
+  --muted: #6b5a76;
+  --kbd-bg: #f8e4f0;
+  --kbd-border: #ddc3d8;
+  --kbd-text: #4a3f55;
+  --overlay-bg: rgba(253, 241, 246, 0.82);
+  --danger: #b83265;
+  --board-shadow: rgba(132, 86, 173, 0.18);
+}
+
+:root[data-skin="pastel"] :is(#board, #next-canvas) {
+  border-radius: 14px;
+}
+
+:root[data-skin="pastel"] :is(#skin-selector button, #restart-btn, kbd) {
+  border-radius: 999px;
+}
+
+:root[data-skin="pixel"][data-theme="dark"] {
+  --canvas-bg: #14141c;
+  --grid: #2c2c3c;
+  --border: #6a6a8a;
+  --label: #8a8aa8;
+}
+
+:root[data-skin="pixel"][data-theme="light"] {
+  --canvas-bg: #ece8da;
+  --grid: #cdc7b1;
+  --border: #55503f;
+}
+
+:root[data-skin="pixel"] body {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+:root[data-skin="pixel"] :is(#board, #next-canvas) {
+  border-width: 3px;
+  border-radius: 0;
+}
+
+:root[data-skin="pixel"] :is(#skin-selector button, #restart-btn, kbd, .switch-track, .switch-thumb) {
+  border-radius: 0;
+}
+
+:root[data-skin="pixel"] .title {
+  text-shadow: 3px 3px 0 var(--border);
 }
