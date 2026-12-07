@@ -56,7 +56,27 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="gameover-records" class="records-section hidden">
+          <form id="record-form" class="record-form hidden">
+            <p class="record-msg">¡Has entrado en el top 5!</p>
+            <div class="record-row">
+              <input id="record-name" type="text" maxlength="12" value="Jugador" aria-label="Nombre del jugador" autocomplete="off" />
+              <button type="submit">Guardar</button>
+            </div>
+          </form>
+          <div class="records"></div>
+          <button class="reset-records" type="button">Borrar records</button>
+        </div>
         <button id="restart-btn">Reiniciar</button>
+      </div>
+    </div>
+
+    <div id="start-screen" class="overlay">
+      <div class="overlay-box">
+        <p class="start-title">TOP 5</p>
+        <div class="records"></div>
+        <button id="play-btn" type="button">Jugar</button>
+        <button class="reset-records" type="button">Borrar records</button>
       </div>
     </div>
   </div>
