@@ -20,6 +20,8 @@ const NUT = 8; // índice de la tuerca
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
+const MAX_START_LEVEL = 10;
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -31,6 +33,11 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const resumeBtn = document.getElementById('resume-btn');
+const pauseExtra = document.getElementById('pause-extra');
+const controlsBtn = document.getElementById('controls-btn');
+const pauseControls = document.getElementById('pause-controls');
+const startLevelSelect = document.getElementById('start-level');
 const themeToggle = document.getElementById('theme-toggle');
 const themeLabel = document.getElementById('theme-label');
 
@@ -45,6 +52,14 @@ const skinButtons = skinSelector.querySelectorAll('button');
 let skin = 'retro';
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let startLevel = 1; // nivel con el que arrancó la partida en curso
+
+// Teclas pulsadas durante el juego: su auto-repeat solo vale si no hubo pausa o reinicio
+const heldKeys = new Set();
+
+function dropIntervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -110,8 +125,8 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = startLevel + Math.floor(lines / 10);
+    dropInterval = dropIntervalFor(level);
     updateHUD();
   }
 }
@@ -243,20 +258,46 @@ function endGame() {
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  resumeBtn.hidden = true;
+  pauseExtra.hidden = true;
   overlay.classList.remove('hidden');
+}
+
+function setControlsVisible(visible) {
+  pauseControls.hidden = !visible;
+  controlsBtn.setAttribute('aria-expanded', String(visible));
+  controlsBtn.textContent = visible ? 'Ocultar controles' : 'Ver controles';
+}
+
+function openPauseMenu() {
+  overlayTitle.textContent = 'PAUSA';
+  overlayScore.textContent = '';
+  resumeBtn.hidden = false;
+  pauseExtra.hidden = false;
+  setControlsVisible(false);
+  overlay.classList.remove('hidden');
+  themeToggle.inert = true; // en pausa solo siguen activos el menú y las skins
+  resumeBtn.focus();
+}
+
+function closeOverlay() {
+  // sin foco residual: Espacio/Enter no deben volver a activar un botón oculto
+  if (overlay.contains(document.activeElement)) document.activeElement.blur();
+  overlay.classList.add('hidden');
+  themeToggle.inert = false;
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
+  heldKeys.clear();
   if (!paused) {
-    lastTime = performance.now();
+    closeOverlay();
+    lastTime = performance.now(); // descarta el tiempo en pausa
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+    openPauseMenu();
   }
 }
 
@@ -283,23 +324,38 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  startLevel = Number(startLevelSelect.value);
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
+  heldKeys.clear();
   next = randomPiece();
   spawn();
   updateHUD();
-  overlay.classList.add('hidden');
+  closeOverlay();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
+  if (paused || gameOver) {
+    // el menú se maneja con los botones nativos; una tecla mantenida no los activa
+    if (e.repeat && ['Space', 'Enter', 'NumpadEnter'].includes(e.code)) e.preventDefault();
+    return;
+  }
+  if (!e.repeat) {
+    heldKeys.add(e.code);
+  } else if (!heldKeys.has(e.code)) {
+    e.preventDefault();
+    return;
+  }
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -323,6 +379,14 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+resumeBtn.addEventListener('click', togglePause);
+controlsBtn.addEventListener('click', () => setControlsVisible(pauseControls.hidden));
+
+for (let i = 1; i <= MAX_START_LEVEL; i++) startLevelSelect.add(new Option(i, i));
+startLevelSelect.value = '1';
+
+// la lista del menú se copia del panel lateral para no mantener dos
+pauseControls.innerHTML = document.querySelector('.controls ul').innerHTML;
 
 function applyTheme(name) {
   theme = name === 'light' ? 'light' : 'dark';
