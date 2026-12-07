@@ -18,17 +18,18 @@ There is no automated test suite; verify changes by playing the game in the brow
 
 ## Architecture
 
-Three files: `index.html` (DOM: board canvas, side panel, overlay), `style.css` (dark theme), and `game.js` (all logic, one script with module-level mutable state, `'use strict'`, no modules/classes).
+Four files: `index.html` (DOM: board canvas, side panel, overlay), `style.css` (themes and skins via CSS variables), `skins.js` (block palettes and painters) and `game.js` (all game logic, module-level mutable state). Both scripts are classic `'use strict'` scripts (no modules/classes); `skins.js` must load before `game.js`.
 
 Key concepts in `game.js`:
 
 - **State** is a set of top-level `let` globals (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `dropInterval`, `animId`, ...) reset by `init()`, which is also the restart handler.
-- **Board** is a `ROWS × COLS` matrix; cells hold `0` or a piece type index `1–8`. The same index is used in `PIECES` (shape matrices whose non-zero cells equal the type) and `COLORS`, so the three must stay aligned. Index 8 (`NUT`) is the challenge "tuerca": a 3×3 ring with an empty centre; `drawNutHole` paints a circle outline in that centre for the falling piece, ghost and preview only (on the board the hole is just an empty cell).
+- **Board** is a `ROWS × COLS` matrix; cells hold `0` or a piece type index `1–8`. The same index is used in `PIECES` (shape matrices whose non-zero cells equal the type) and in every palette in `skins.js` (`COLORS*`), so they must all stay aligned. Index 8 (`NUT`) is the challenge "tuerca": a 3×3 ring with an empty centre; `drawNutHole` paints a circle outline in that centre for the falling piece, ghost and preview only (on the board the hole is just an empty cell).
 - **Pieces** are `{ type, shape, x, y }`; rotation is `rotateCW` (transpose + reverse) with simple horizontal wall kicks `[0, -1, 1, -2, 2]` in `tryRotate`. No SRS.
 - **Collision** (`collide(shape, ox, oy)`) is the single source of truth for movement, rotation, gravity, ghost piece (`ghostY`) and game-over detection (a freshly spawned piece colliding triggers `endGame`).
 - **Piece lifecycle**: `lockPiece()` → `merge()` → `clearLines()` (scoring, level, speed) → `spawn()` (promotes `next` to `current`, redraws the preview).
 - **Game loop** (`loop`) runs on `requestAnimationFrame`, accumulates `dt` into `dropAccum` and applies gravity when it exceeds `dropInterval`. Pause/game over work by cancelling `animId`; resuming calls `loop` again.
-- **Rendering** is immediate-mode: `draw()` redraws grid, board, ghost (alpha 0.2) and current piece every frame; the next-piece preview (`drawNext`) is only redrawn on spawn. HUD DOM updates go through `updateHUD()`.
+- **Rendering** is immediate-mode: `draw()` redraws grid, board, ghost (per-skin `ghostAlpha`) and current piece every frame; the next-piece preview (`drawNext`) is only redrawn on spawn. HUD DOM updates go through `updateHUD()`.
+- **Skins and theme** are independent (`data-skin` and `data-theme` on `<html>`). A skin is an entry in `SKINS` (palette per theme, `paint`, `ghostAlpha`, `glow`) plus optional CSS variable overrides and a button in `#skin-selector`. `drawBlock` wraps `paint` in `save()`/`restore()` so painters may set any context state. `applyTheme`/`applySkin` both end in `refreshCanvases()`, which also re-reads `--grid`. Neon keeps the canvases black in both themes. Saved in `localStorage` (`tetris-skin`), falling back to `retro`.
 
 Scoring: `LINE_SCORES[cleared] * level`; soft drop +1/row, hard drop +2/row. Level = `floor(lines / 10) + 1`; `dropInterval = max(100, 1000 - (level - 1) * 90)`.
 

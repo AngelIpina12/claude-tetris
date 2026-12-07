@@ -4,31 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - pale blue
-  '#ffb74d', // L - orange
-  '#b0bec5', // N - tuerca (gris acero)
-];
-
-// Paleta para fondo claro (mismos índices 1-8 que COLORS)
-const COLORS_LIGHT = [
-  null,
-  '#00acc1', // I
-  '#f9a825', // O
-  '#8e24aa', // T
-  '#43a047', // S
-  '#e53935', // Z
-  '#1e88e5', // J
-  '#fb8c00', // L
-  '#607d8b', // N
-];
-
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -63,6 +38,11 @@ const THEME_KEY = 'tetris-theme';
 let theme = 'dark';
 let gridColor = '#22222e';
 let palette = COLORS;
+
+const SKIN_KEY = 'tetris-skin';
+const skinSelector = document.getElementById('skin-selector');
+const skinButtons = skinSelector.querySelectorAll('button');
+let skin = 'retro';
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
@@ -182,25 +162,26 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = palette[colorIndex];
+  context.save();
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = theme === 'light' ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  SKINS[skin].paint(context, x * size, y * size, size, palette[colorIndex], theme);
+  context.restore();
 }
 
 // Dibuja el agujero redondo de la tuerca (solo contorno) en la celda (x, y)
 function drawNutHole(context, x, y, size, alpha) {
+  context.save();
   context.globalAlpha = alpha ?? 1;
+  if (SKINS[skin].glow) {
+    context.shadowColor = palette[NUT];
+    context.shadowBlur = size * 0.4;
+  }
   context.strokeStyle = palette[NUT];
   context.lineWidth = Math.max(2, size / 10);
   context.beginPath();
   context.arc(x * size + size / 2, y * size + size / 2, size * 0.32, 0, Math.PI * 2);
   context.stroke();
-  context.globalAlpha = 1;
+  context.restore();
 }
 
 function drawGrid() {
@@ -231,11 +212,12 @@ function draw() {
 
   // ghost
   const gy = ghostY();
+  const { ghostAlpha } = SKINS[skin];
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
-  if (current.type === NUT) drawNutHole(ctx, current.x + 1, gy + 1, BLOCK, 0.2);
+        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, ghostAlpha);
+  if (current.type === NUT) drawNutHole(ctx, current.x + 1, gy + 1, BLOCK, ghostAlpha);
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
@@ -345,16 +327,40 @@ restartBtn.addEventListener('click', init);
 function applyTheme(name) {
   theme = name === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', theme);
-  palette = theme === 'light' ? COLORS_LIGHT : COLORS;
-  // cachea el color de la rejilla (evita getComputedStyle en cada frame)
-  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
   const isLight = theme === 'light';
   themeToggle.setAttribute('aria-checked', String(isLight));
   themeLabel.textContent = isLight ? 'Modo oscuro' : 'Modo claro';
   themeToggle.setAttribute('aria-label', themeLabel.textContent);
-  // refresca los canvas (el loop no corre en pausa ni en game over)
+  refreshCanvases();
+}
+
+// Recalcula paleta y rejilla según skin + tema y redibuja
+function refreshCanvases() {
+  palette = SKINS[skin].colors[theme];
+  // cachea el color de la rejilla (evita getComputedStyle en cada frame)
+  gridColor = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim() || gridColor;
+  // el loop no corre en pausa ni en game over
   if (current && next) { draw(); drawNext(); }
 }
+
+function applySkin(name) {
+  skin = Object.prototype.hasOwnProperty.call(SKINS, name) ? name : 'retro';
+  document.documentElement.setAttribute('data-skin', skin);
+  skinButtons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.skin === skin)));
+  refreshCanvases();
+}
+
+// el clic no da foco al selector, para que no se quede con las teclas del juego
+skinSelector.addEventListener('mousedown', e => e.preventDefault());
+// Space es la caída: no debe activar un botón enfocado con Tab (Enter sí lo activa)
+['keydown', 'keyup'].forEach(type => skinSelector.addEventListener(type, e => {
+  if (e.code === 'Space') e.preventDefault();
+}));
+skinButtons.forEach(btn => btn.addEventListener('click', () => {
+  applySkin(btn.dataset.skin);
+  try { localStorage.setItem(SKIN_KEY, skin); } catch (e) { /* almacenamiento no disponible */ }
+  btn.blur();
+}));
 
 themeToggle.addEventListener('click', () => {
   const nextTheme = theme === 'dark' ? 'light' : 'dark';
@@ -366,5 +372,9 @@ themeToggle.addEventListener('click', () => {
 let savedTheme = 'dark';
 try { savedTheme = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) { /* ignorar */ }
 applyTheme(savedTheme);
+
+let savedSkin = 'retro';
+try { savedSkin = localStorage.getItem(SKIN_KEY) || 'retro'; } catch (e) { /* ignorar */ }
+applySkin(savedSkin);
 
 init();
