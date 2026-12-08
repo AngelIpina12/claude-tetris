@@ -80,24 +80,6 @@ let records = loadRecords();
 let pendingRecord = null; // puntuación que entra en el top y aún no se ha guardado
 let savedRank = -1;       // fila de la puntuación recién guardada (para resaltarla)
 
-// ---- Menú de pausa ----
-const START_LEVEL_KEY = 'tetris-start-level';
-const MAX_START_LEVEL = 10;
-const RESUME_LOCK_MS = 150;
-const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'KeyX', 'Space'];
-
-const pauseMenu = document.getElementById('pause-menu');
-const resumeBtn = document.getElementById('resume-btn');
-const pauseRestartBtn = document.getElementById('pause-restart-btn');
-const controlsBtn = document.getElementById('controls-btn');
-const pauseControls = document.getElementById('pause-controls');
-const startLevelSelect = document.getElementById('start-level');
-
-let startLevel = 1;         // nivel inicial de la partida en curso
-let selectedStartLevel = 1; // elegido en el menú; se aplica en la próxima partida
-let inputLockUntil = 0;
-let blockRepeat = false;
-
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
