@@ -39,11 +39,21 @@
           </button>
         </div>
 
+        <div class="panel-section skins">
+          <span class="label" id="skin-title">SKIN</span>
+          <div id="skin-selector" role="group" aria-labelledby="skin-title">
+            <button type="button" data-skin="retro" aria-pressed="true">Retro</button>
+            <button type="button" data-skin="neon" aria-pressed="false">Neon</button>
+            <button type="button" data-skin="pastel" aria-pressed="false">Pastel</button>
+            <button type="button" data-skin="pixel" aria-pressed="false">Pixel art</button>
+          </div>
+        </div>
+
         <div class="panel-section controls">
           <span class="label">CONTROLS</span>
           <ul>
             <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd> rotar</li>
+            <li><kbd>↑</kbd><kbd>X</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
             <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
@@ -52,11 +62,42 @@
       </aside>
     </div>
 
-    <div id="overlay" class="overlay hidden">
+    <div id="overlay" class="overlay hidden" role="dialog" aria-labelledby="overlay-title">
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+
+        <section id="records">
+          <p id="record-message" role="status" hidden></p>
+          <form id="record-form" autocomplete="off" hidden>
+            <input id="name-input" type="text" maxlength="12" placeholder="Tu nombre" aria-label="Nombre del jugador" />
+            <button type="submit">Guardar</button>
+          </form>
+          <table id="records-table">
+            <caption>TOP 5</caption>
+            <thead>
+              <tr><th scope="col">#</th><th scope="col">Nombre</th><th scope="col">Puntos</th></tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+          <p id="records-empty" hidden>Aún no hay récords</p>
+          <dl class="records-stats">
+            <div><dt>Mejor combo</dt><dd id="best-combo">0</dd></div>
+            <div><dt>Máx. líneas</dt><dd id="max-lines">0</dd></div>
+          </dl>
+        </section>
+
+        <button id="resume-btn" class="menu-btn" type="button">Reanudar</button>
+        <button id="restart-btn" class="menu-btn" type="button">Reiniciar</button>
+        <div id="pause-extra" hidden>
+          <button id="controls-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="pause-controls">Ver controles</button>
+          <ul id="pause-controls" hidden></ul>
+          <label for="start-level">Nivel inicial
+            <select id="start-level" aria-describedby="start-level-hint"></select>
+          </label>
+          <p id="start-level-hint">Se aplica a la próxima partida</p>
+        </div>
+        <button id="reset-records-btn" type="button">Borrar récords</button>
       </div>
     </div>
 
@@ -83,6 +124,7 @@
     </div>
   </div>
 
+  <script src="skins.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

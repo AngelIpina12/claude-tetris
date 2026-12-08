@@ -17,10 +17,12 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Récords](#récords)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
-    - [3. `game.js`](#3-gamejs)
+    - [3. `skins.js`](#3-skinsjs)
+    - [4. `game.js`](#4-gamejs)
     - [Flujo del juego](#flujo-del-juego)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
@@ -43,9 +45,18 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
-- **Menú de pausa** (`P` o `Esc`) para reanudar, reiniciar sin recargar, consultar los controles y elegir el **nivel inicial** (1–10) de la próxima partida; la elección se guarda en `localStorage`.
+- **Pantalla de inicio** con la tabla de récords y el botón **Jugar**.
+- **Menú de pausa** (`P` o `Esc`) con **Reanudar**, **Reiniciar**, **Ver controles** y selector de **Nivel inicial** (1–10) para la próxima partida. Mientras está abierto no se procesa ningún control del juego.
 - **Game Over** con opción de reinicio.
+- **Tabla de récords local** (guardada en `localStorage`, ver [Récords](#récords)).
 - **Tema claro/oscuro** con un interruptor en el panel lateral (oscuro por defecto; la elección se guarda en `localStorage`).
+- **Skins** seleccionables en el panel lateral, que se aplican al instante (incluso en pausa o Game Over) y se guardan en `localStorage`:
+  - **Retro** (por defecto): bloques cuadrados de colores planos.
+  - **Neon**: bloques con resplandor sobre tablero negro (también en tema claro).
+  - **Pastel**: colores suaves y bordes redondeados.
+  - **Pixel art**: textura pixelada sobre cada bloque.
+
+  La skin y el tema claro/oscuro son independientes y se combinan.
 
 ---
 
@@ -90,25 +101,46 @@ Después abre `http://localhost:8000` en el navegador.
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P` o `Esc` | Abrir / cerrar el menú de pausa |
 
+En el menú de pausa puedes usar el ratón, o moverte con `Tab` / `Shift` + `Tab` y activar la opción con `Enter` o `Espacio`.
+
+Mientras escribes tu nombre en la tabla de récords, los atajos del juego quedan desactivados y `Enter` lo guarda.
+
+---
+
+## Récords
+
+La pantalla de inicio y la de **Game Over** muestran:
+
+- El **top 5** de puntuaciones con el nombre del jugador. Si tu puntuación entra en el top, la fila se resalta y puedes escribir tu nombre (máximo 12 caracteres). Si reinicias sin guardarlo, se guarda igualmente (como `Anónimo` si el campo está vacío). En caso de empate queda delante la puntuación más antigua.
+- El **mejor combo**: máximo de piezas consecutivas que limpiaron al menos una línea en una partida. No afecta a la puntuación.
+- Las **líneas máximas** conseguidas en una partida.
+- El botón **Borrar récords**, que pide confirmación y elimina todo lo anterior.
+
+Los datos se guardan en este navegador (clave `tetris-records`). Si `localStorage` no está disponible, los récords duran hasta cerrar la página.
+
 ---
 
 ## Cómo funciona
 
-El juego se compone de tres archivos que cooperan:
+El juego se compone de cuatro archivos que cooperan:
 
 ### 1. `index.html`
 
 Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para el estado **GAME OVER** y otro, independiente, para el **menú de pausa**.
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza, interruptor de tema, selector de skin y la lista de controles.
+- Un overlay para la pantalla de inicio, el menú de **PAUSA** y el estado **GAME OVER**, con la tabla de récords.
 
 ### 2. `style.css`
 
 Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays.
 
-### 3. `game.js`
+### 3. `skins.js`
+
+Define las paletas de color y la función de dibujo de bloques de cada skin (`SKINS`). Se carga antes que `game.js`.
+
+### 4. `game.js`
 
 Contiene toda la lógica del juego. A grandes rasgos:
 
@@ -119,13 +151,14 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Menú de pausa** (`togglePause`): mientras está abierto se ignoran las teclas de juego; al reanudar se reinicia el acumulador de caída y las teclas se bloquean unos 150 ms (y las repetidas hasta soltar una tecla).
-- **Nivel y velocidad**: la partida empieza en el nivel inicial elegido; el nivel es el mayor entre ese y `floor(líneas / 10) + 1`; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Nivel y velocidad**: la partida arranca en el nivel inicial elegido en el menú de pausa (1 por defecto; no se conserva al recargar la página) y sube uno cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
+- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja semitransparente (la opacidad depende de la skin).
 
 ### Flujo del juego
 
 ```
+showStartScreen()                   → récords + botón Jugar
+        ↓
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -141,7 +174,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()`, se actualizan los récords y se muestra el overlay de **Game Over**.
 
 ---
 
@@ -162,8 +195,9 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ```
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
-├── style.css       # Estilos del juego (temas oscuro y claro con variables CSS)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── style.css       # Estilos del juego (temas y skins con variables CSS)
+├── skins.js        # Paletas y dibujo de bloques de cada skin
+├── game.js         # Toda la lógica del Tetris (~600 líneas)
 └── README.md
 ```
 
@@ -171,16 +205,17 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 
 ## Personalización
 
-Algunos parámetros fáciles de tunear en `game.js`:
+Algunos parámetros fáciles de tunear en `game.js` (las paletas están en `skins.js`):
 
 | Constante      | Significado                              | Por defecto           |
 | -------------- | ---------------------------------------- | --------------------- |
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores             |
+| `COLORS`       | Paleta de la skin Retro (`skins.js`)     | 8 colores             |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
-| `dropInterval` | Velocidad de caída en ms (según el nivel) | `1000` en el nivel 1  |
+| `MAX_START_LEVEL` | Nivel inicial máximo seleccionable    | `10`                  |
+| `dropIntervalFor` | Velocidad de caída en ms según nivel  | `1000` en el nivel 1  |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 

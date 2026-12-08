@@ -17,6 +17,8 @@
   --overlay-bg: rgba(10, 10, 20, 0.75);
   --danger: #e57373;
   --board-shadow: rgba(0, 0, 0, 0.6);
+  --record: #ffd54f;
+  --record-bg: rgba(255, 213, 79, 0.16);
 }
 
 :root[data-theme="light"] {
@@ -37,6 +39,8 @@
   --overlay-bg: rgba(242, 244, 248, 0.8);
   --danger: #c62828;
   --board-shadow: rgba(0, 0, 0, 0.15);
+  --record: #7a4f00;
+  --record-bg: rgba(249, 168, 37, 0.25);
 }
 
 *, *::before, *::after {
@@ -92,7 +96,7 @@ body {
   width: 160px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 9px;
   padding-top: 4px;
 }
 
@@ -125,14 +129,16 @@ body {
 }
 
 /* ---- Controles ---- */
-.controls ul {
+.controls ul,
+#pause-controls {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
 }
 
-.controls li {
+.controls li,
+#pause-controls li {
   font-size: 12px;
   color: var(--muted);
   display: flex;
@@ -193,13 +199,49 @@ kbd {
   outline-offset: 2px;
 }
 
+/* ---- Selector de skin ---- */
+/* por encima del overlay: se puede cambiar de skin en pausa y en game over */
+.skins {
+  position: relative;
+  z-index: 1;
+}
+
+#skin-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+#skin-selector button {
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  color: var(--kbd-text);
+  font-family: inherit;
+  font-size: 11px;
+  padding: 4px 2px;
+  cursor: pointer;
+}
+
+#skin-selector button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+}
+
+#skin-selector button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* ---- Overlay ---- */
 .overlay {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   background: var(--overlay-bg);
   backdrop-filter: blur(4px);
   border-radius: 4px;
@@ -210,6 +252,7 @@ kbd {
 }
 
 .overlay-box {
+  width: 302px; /* ancho del tablero: el selector de skin queda libre a la derecha */
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -230,87 +273,325 @@ kbd {
   color: var(--accent);
 }
 
-#restart-btn {
-  margin-top: 8px;
-  background: var(--accent);
-  color: var(--accent-contrast);
-  border: none;
+.menu-btn {
+  width: 200px;
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
   border-radius: 6px;
   padding: 10px 28px;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   letter-spacing: 1px;
-  transition: background 0.15s;
-}
-
-#restart-btn:hover {
-  background: var(--accent-hover);
-}
-
-/* ---- Menú de pausa ---- */
-.pause-box {
-  width: 220px;
-}
-
-#pause-title {
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: 4px;
-  color: var(--accent);
-}
-
-.menu-btn {
-  width: 100%;
-  background: var(--kbd-bg);
-  color: var(--text);
-  border: 1px solid var(--kbd-border);
-  border-radius: 6px;
-  padding: 9px 16px;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
 }
 
 .menu-btn:hover {
   border-color: var(--accent);
 }
 
-.menu-btn.primary {
+/* acción principal: Reanudar en pausa, Reiniciar en Game Over */
+#resume-btn,
+#resume-btn[hidden] + #restart-btn {
   background: var(--accent);
   color: var(--accent-contrast);
   border-color: var(--accent);
 }
 
-.menu-btn.primary:hover {
+#resume-btn:hover,
+#resume-btn[hidden] + #restart-btn:hover {
   background: var(--accent-hover);
 }
 
-#pause-controls.hidden {
-  display: none;
+.menu-btn:focus-visible,
+#start-level:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-.start-level {
+#pause-extra {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+label[for="start-level"] {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 10px;
   font-size: 13px;
-  color: var(--text);
+  font-weight: 600;
 }
 
-.start-level select {
+#start-level {
   background: var(--kbd-bg);
   color: var(--text);
   border: 1px solid var(--kbd-border);
   border-radius: 4px;
-  padding: 3px 6px;
-  font: inherit;
+  padding: 4px 8px;
+  font-size: 13px;
   cursor: pointer;
 }
 
-.menu-hint {
+#start-level-hint {
+  margin-top: -6px;
   font-size: 11px;
   color: var(--muted);
+}
+
+/* ---- Récords ---- */
+[hidden] {
+  display: none !important;
+}
+
+.overlay[data-mode="start"] #overlay-title {
+  color: var(--accent);
+}
+
+#overlay-score:empty {
+  display: none;
+}
+
+#records {
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#record-message {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--record);
+}
+
+#record-form {
+  display: flex;
+  gap: 6px;
+}
+
+#name-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--canvas-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 14px;
+  -webkit-user-select: text; /* body desactiva la selección */
+  user-select: text;
+}
+
+#name-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+#record-form button {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border: none;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#records-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+#records-table caption {
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 600;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+
+#records-table th,
+#records-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#records-table th {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+#records-table th:first-child { width: 28px; }
+
+#records-table th:last-child { width: 90px; }
+
+#records-table th:last-child,
+#records-table td:last-child {
+  text-align: right;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+#records-table tr.highlight td {
+  background: var(--record-bg);
+  color: var(--record);
+  font-weight: 700;
+}
+
+#records-empty {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.records-stats {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+.records-stats dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.records-stats dd {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+#reset-records-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#reset-records-btn:hover {
+  color: var(--danger);
+}
+
+/* ---- Skins ----
+   Retro es el aspecto base. Las demás redefinen variables según el tema,
+   así que van después de los bloques de tema. */
+
+/* Neon: tablero y vista previa negros en ambos temas */
+:root[data-skin="neon"] {
+  --canvas-bg: #000000;
+  --grid: #26264c;
+}
+
+:root[data-skin="neon"][data-theme="dark"] {
+  --bg: #000000;
+  --text: #eaf6ff;
+  --accent: #00f5ff;
+  --accent-hover: #7dfaff;
+  --accent-glow: rgba(0, 245, 255, 0.8);
+  --accent-contrast: #000000;
+  --border: #00a7b5;
+  --label: #8f8fc4;
+  --muted: #a9a9c8;
+  --kbd-bg: #0d0d1c;
+  --kbd-border: #34345c;
+  --kbd-text: #d0d0f0;
+  --overlay-bg: rgba(0, 0, 0, 0.75);
+  --danger: #ff4d79;
+  --board-shadow: rgba(0, 245, 255, 0.25);
+}
+
+:root[data-skin="neon"][data-theme="light"] {
+  --border: #7b2ff7;
+  --accent: #7b2ff7;
+  --accent-hover: #6420d6;
+  --accent-glow: rgba(123, 47, 247, 0.35);
+  --board-shadow: rgba(123, 47, 247, 0.3);
+}
+
+:root[data-skin="pastel"][data-theme="dark"] {
+  --bg: #232136;
+  --text: #eae6f5;
+  --accent: #c4a7e7;
+  --accent-hover: #d7c2f0;
+  --accent-glow: rgba(196, 167, 231, 0.4);
+  --accent-contrast: #232136;
+  --canvas-bg: #2c2944;
+  --border: #494566;
+  --grid: #443f66;
+  --label: #9d97bd;
+  --muted: #b5b0cc;
+  --kbd-bg: #34314e;
+  --kbd-border: #524e72;
+  --kbd-text: #dcd8ee;
+  --overlay-bg: rgba(35, 33, 54, 0.78);
+  --danger: #f2a0b5;
+}
+
+:root[data-skin="pastel"][data-theme="light"] {
+  --bg: #fdf1f6;
+  --text: #4a3f55;
+  --accent: #8456ad;
+  --accent-hover: #6f4494;
+  --accent-glow: rgba(132, 86, 173, 0.25);
+  --canvas-bg: #fffbfd;
+  --border: #e5cfe0;
+  --grid: #ead7e6;
+  --label: #7d6a88;
+  --muted: #6b5a76;
+  --kbd-bg: #f8e4f0;
+  --kbd-border: #ddc3d8;
+  --kbd-text: #4a3f55;
+  --overlay-bg: rgba(253, 241, 246, 0.82);
+  --danger: #b83265;
+  --board-shadow: rgba(132, 86, 173, 0.18);
+}
+
+:root[data-skin="pastel"] :is(#board, #next-canvas) {
+  border-radius: 14px;
+}
+
+:root[data-skin="pastel"] :is(#skin-selector button, .menu-btn, #start-level, #name-input, #record-form button, kbd) {
+  border-radius: 999px;
+}
+
+:root[data-skin="pixel"][data-theme="dark"] {
+  --canvas-bg: #14141c;
+  --grid: #2c2c3c;
+  --border: #6a6a8a;
+  --label: #8a8aa8;
+}
+
+:root[data-skin="pixel"][data-theme="light"] {
+  --canvas-bg: #ece8da;
+  --grid: #cdc7b1;
+  --border: #55503f;
+}
+
+:root[data-skin="pixel"] body {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+:root[data-skin="pixel"] :is(#board, #next-canvas) {
+  border-width: 3px;
+  border-radius: 0;
+}
+
+:root[data-skin="pixel"] :is(#skin-selector button, .menu-btn, #start-level, #name-input, #record-form button, kbd, .switch-track, .switch-thumb) {
+  border-radius: 0;
+}
+
+:root[data-skin="pixel"] .title {
+  text-shadow: 3px 3px 0 var(--border);
 }
